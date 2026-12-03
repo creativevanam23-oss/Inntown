@@ -212,9 +212,23 @@ window.INNTOWN_CLOUD = (function () {
     var l = await sb.from('login_events').select('*').order('at', { ascending: false }).limit(200);
     if (!l.error) logins = l.data;
   }
+  var stores = {};
+  async function loadStores() {
+    var r = await sb.from('hotel_status').select('hotel_name,is_open');
+    if (!r.error) { stores = {}; r.data.forEach(function (x) { stores[x.hotel_name] = x.is_open; }); }
+  }
+  async function setStoreOpen(name, isOpen) {
+    if (!name) return;
+    stores[name] = isOpen;
+    var r = await sb.from('hotel_status').upsert({ hotel_name: name, is_open: isOpen }, { onConflict: 'hotel_name' });
+    if (r.error) fail('Could not update your store status. Check your internet.', r.error);
+  }
   function listen(people) {
     if (channel) sb.removeChannel(channel);
     channel = sb.channel('inntown-live-' + APP);
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'hotel_status' }, function (p) {
+      if (p.new && p.new.hotel_name) { stores[p.new.hotel_name] = p.new.is_open; notify(); }
+    });
     channel.on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, function (p) {
       if (p.eventType === 'DELETE') { if (cache[p.old.kind]) cache[p.old.kind].delete(String(p.old.id)); }
       else put(p.new);
@@ -243,7 +257,7 @@ window.INNTOWN_CLOUD = (function () {
       var r = await sb.auth.signInAnonymously();
       if (r.error) throw r.error;
     }
-    await loadRecords(); listen(false); online = true; notify();
+    await loadRecords(); await loadStores(); listen(false); online = true; notify();
   }
   var starting = null;
   function ensureCustomer() {
@@ -310,7 +324,7 @@ window.INNTOWN_CLOUD = (function () {
     var role = opt.role, isAdminRole = role === 'admin';
     return new Promise(async function (resolve) {
       var done = async function (email) {
-        await loadMe(); await loadRecords();
+        await loadMe(); await loadRecords(); await loadStores();
         if (isAdminRole) await loadPeople();
         listen(isAdminRole); online = true;
         if (opt.button) signOutButton(email);
@@ -350,6 +364,7 @@ window.INNTOWN_CLOUD = (function () {
     sb: sb, rows: rows, write: write, login: login, saveName: saveName,
     startCustomer: startCustomer, ensureCustomer: ensureCustomer, adminGate: adminGate, gate: gate, claim: claim,
     me: function () { return me; },
+    stores: function () { return stores; }, setStoreOpen: setStoreOpen,
     signOut: async function () { try { await sb.auth.signOut(); } catch (e) {} location.reload(); },
     profiles: function () { return profiles; }, logins: function () { return logins; },
     isOnline: function () { return online; },
