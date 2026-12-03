@@ -161,6 +161,7 @@ body{background:white!important;height:auto!important}.app,#toast,.actions{displ
 .pos{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}.pos h2{margin-bottom:12px}.saleRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.saleRow small{display:block;color:var(--muted)}.saleRow>div:first-child{min-width:0;overflow-wrap:anywhere}.pos .fl{margin-top:12px}.jumpCart{display:none}#saleCart{scroll-margin-top:85px}.pos .btn{min-height:42px}@media(max-width:800px){.pos{grid-template-columns:minmax(0,1fr)}.jumpCart{display:flex;position:sticky;bottom:8px;margin:12px auto;width:max-content;text-decoration:none;box-shadow:0 3px 12px #0002}}@media print{.jumpCart{display:none}}.modGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:14px}.modForm{display:grid;gap:10px;margin-bottom:12px;max-width:620px}.modForm .btn{justify-self:start}.modPhoto,.modPlaceholder{width:100%;height:132px;border-radius:12px;object-fit:cover;margin-bottom:10px}.modPlaceholder{display:grid;place-items:center;background:#e9f0e6;color:#395449}.modGrid h3{margin:6px 0}.modGrid .btn{min-height:42px}
 .packageCount{margin:8px 0;padding:4px 0}.packageCount .ib{min-width:40px;min-height:40px;font-size:20px}.packageCount .ib:disabled{opacity:.45}
 </style>
+<style id="readable">.xs,.foot,th,.tag,.demo,small{font-size:13px!important}</style>
 </head>
 <body>
 <div id="root"></div>
@@ -180,6 +181,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 </script>
 <script>
 /* InnTown cloud: connects the app to the shared Supabase project (orders, tickets, logins). */
+/* Short, readable order number for screens: 1796292392916432 -> IT-6432. Sample ids stay as they are. */
+window.sid = function (id) { var s = String(id == null ? '' : id); return s.length > 8 ? 'IT-' + s.slice(-4) : s; };
 window.INNTOWN_CLOUD = (function () {
   'use strict';
   var URL = 'https://bmrjrjkdnaddsubozjwh.supabase.co';
@@ -319,7 +322,7 @@ window.INNTOWN_CLOUD = (function () {
     b.onclick = async function () { await sb.auth.signOut(); location.reload(); };
     document.body.appendChild(b);
   }
-  function adminGate() { return gate({ role: 'admin', app: 'control', title: 'InnTown Control', sub: 'Admin sign in', button: true }); }
+  function adminGate() { return gate({ role: 'admin', app: 'control', title: 'Control panel', sub: 'Sign in with your admin email.', button: false }); }
   function gate(opt) {
     var role = opt.role, isAdminRole = role === 'admin';
     return new Promise(async function (resolve) {
@@ -334,18 +337,33 @@ window.INNTOWN_CLOUD = (function () {
         var s = await sb.auth.getSession();
         if (s.data.session && (await myRole()) === role) return done(s.data.session.user.email);
       } catch (e) { console.error(e); }
-      var box = el('<div style="position:fixed;inset:0;z-index:9999;background:#F7F5EE;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif">' +
-        '<form style="background:#fff;border:1px solid #E3DCC8;border-radius:18px;padding:28px;width:min(380px,92vw);box-shadow:0 18px 50px rgba(28,36,32,.12)">' +
-        '<div style="font:700 22px system-ui;color:#1D6B45">' + opt.title + '</div>' +
-        '<div style="color:#55625A;font-size:14px;margin:6px 0 18px">' + opt.sub + '</div>' +
-        '<label style="font-size:13px;font-weight:600">Email<input name="e" type="email" required autocomplete="username" style="display:block;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:12px;border:1.5px solid #E3DCC8;border-radius:12px;font-size:15px"></label>' +
-        '<label style="font-size:13px;font-weight:600">Password<input name="p" type="password" required autocomplete="current-password" style="display:block;width:100%;box-sizing:border-box;margin:6px 0 8px;padding:12px;border:1.5px solid #E3DCC8;border-radius:12px;font-size:15px"></label>' +
-        '<div data-err style="color:#C2352B;font-size:13px;min-height:20px;margin-bottom:8px"></div>' +
-        '<button style="width:100%;background:#1D6B45;color:#fff;border:0;border-radius:12px;padding:13px;font:700 15px system-ui;cursor:pointer">Sign in</button></form></div>');
+      var LOGO = '<svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3C14.6 3 7 10.4 7 19.6 7 31 24 45 24 45s17-14 17-25.4C41 10.4 33.4 3 24 3z" fill="#FBF7EF"/><path d="M18 27v-7a6 6 0 0 1 12 0v7z" fill="#1D6B45"/><rect x="15" y="27" width="18" height="3.2" rx="1.6" fill="#F2B21B"/></svg>';
+      var CSS = '<style>' +
+        '.itg{position:fixed;inset:0;z-index:9999;background:#F7F5EE;display:flex;align-items:center;justify-content:center;font-family:"Hind Madurai",system-ui,sans-serif;color:#1C2420;padding:20px}' +
+        '.itg form{background:#fff;border:1px solid #E3DCC8;border-radius:22px;width:min(420px,100%);overflow:hidden;box-shadow:0 18px 50px rgba(28,36,32,.12)}' +
+        '.itg .hd{background:#1D6B45;color:#fff;padding:26px 28px 22px;display:flex;align-items:center;gap:12px}' +
+        '.itg .br{font:700 30px "Baloo Thambi 2",system-ui,sans-serif;line-height:1}.itg .br span{color:#F2B21B}' +
+        '.itg .bd{padding:24px 28px 28px}.itg h1{font:700 24px "Baloo Thambi 2",system-ui,sans-serif;margin:0}' +
+        '.itg .sb{color:#55625A;font-size:15px;margin:4px 0 20px}.itg label{display:block;font-size:14px;font-weight:600;margin-bottom:14px}' +
+        '.itg input{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:52px;padding:0 14px;border:1.5px solid #E3DCC8;border-radius:14px;font:16px "Hind Madurai",system-ui,sans-serif;background:#fff;color:#1C2420}' +
+        '.itg input:focus{outline:none;border-color:#1D6B45}.itg .er{color:#C2352B;font-size:14px;min-height:22px;margin:-4px 0 8px}' +
+        '.itg button{width:100%;min-height:54px;background:#1D6B45;color:#fff;border:0;border-radius:14px;font:700 17px "Baloo Thambi 2",system-ui,sans-serif;cursor:pointer}' +
+        '.itg button:disabled{opacity:.6}.itg .ft{text-align:center;color:#55625A;font-size:13px;margin-top:14px}' +
+        '@media(max-width:600px){.itg{padding:0;align-items:stretch}.itg form{border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;width:100%}' +
+        '.itg .hd{padding:calc(36px + env(safe-area-inset-top)) 24px 30px}.itg .bd{padding:26px 24px;flex:1;display:flex;flex-direction:column}.itg .ft{margin-top:auto;padding-bottom:env(safe-area-inset-bottom)}}' +
+        '</style>';
+      var box = el('<div class="itg">' + CSS +
+        '<form novalidate><div class="hd">' + LOGO + '<div class="br">Inn<span>Town</span></div></div>' +
+        '<div class="bd"><h1>' + opt.title + '</h1><div class="sb">' + opt.sub + '</div>' +
+        '<label>Email<input name="e" type="email" required autocomplete="username" inputmode="email"></label>' +
+        '<label>Password<input name="p" type="password" required autocomplete="current-password"></label>' +
+        '<div class="er" data-err></div>' +
+        '<button type="submit">Sign in</button><div class="ft">InnTown · Thuraiyur</div></div></form></div>');
       document.body.appendChild(box);
       var form = box.querySelector('form'), err = box.querySelector('[data-err]'), btn = form.querySelector('button');
       form.onsubmit = async function (ev) {
-        ev.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Signing in…';
+        ev.preventDefault(); err.textContent = '';
+        if (!form.e.value.trim() || !form.p.value) { err.textContent = 'Enter your email and password'; return; } btn.disabled = true; btn.textContent = 'Signing in…';
         try {
           var email = form.e.value.trim();
           var r = await sb.auth.signInWithPassword({ email: email, password: form.p.value });
@@ -403,12 +421,11 @@ const stars = (n, s = 14) => [1, 2, 3, 4, 5].map((i) => `<svg width="${s}" heigh
 let seed = 7; const rnd = () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 const MENU0 = [
-  ['Biryani', 'Chicken biryani', 180, 'n', 'With onion raita and brinjal curry', 110], ['Biryani', 'Mutton biryani', 240, 'n', 'Slow cooked, with raita', 0], ['Biryani', 'Veg biryani', 130, 'v', 'Seasonal vegetables, raita', 80],
-  ['Biryani', 'Egg biryani', 140, 'n', 'Two boiled eggs, raita', 0], ['Starters', 'Chicken 65', 120, 'n', 'Spicy fried chicken', 0], ['Starters', 'Mutton chukka', 240, 'n', 'Pepper roast', 0],
-  ['Starters', 'Gobi 65', 90, 'v', 'Crisp cauliflower', 0], ['Parotta & Gravy', 'Parotta (2 pieces)', 30, 'v', 'Soft layered parotta', 0], ['Parotta & Gravy', 'Chicken kuruma', 90, 'n', 'Side gravy', 0],
-  ['Parotta & Gravy', 'Egg kothu parotta', 110, 'n', 'Street style', 0], ['Drinks', 'Lemon soda', 25, 'v', 'Sweet or salt', 0], ['Drinks', 'Rose milk', 40, 'v', 'Chilled', 0]
+  ['Tiffin', 'Idli (3 pieces)', 40, 'v', 'With sambar and two chutneys', 0], ['Tiffin', 'Ghee pongal', 70, 'v', 'With medu vada and sambar', 0],
+  ['Tiffin', 'Masala dosa', 60, 'v', 'Crisp dosa with potato masala', 0], ['Tiffin', 'Medu vada (2 pieces)', 30, 'v', 'Hot and crisp', 0],
+  ['Meals', 'Veg meals', 100, 'v', 'Rice, sambar, rasam, two kootu, curd and papad', 0], ['Meals', 'Rava kesari', 30, 'v', 'Sweet, made with ghee', 0]
 ];
-const initMenu = () => ({ cats: ['Biryani', 'Starters', 'Parotta & Gravy', 'Drinks'], items: MENU0.map((m, i) => ({ id: i + 1, cat: m[0], name: m[1], price: m[2], veg: m[3], desc: m[4], half: m[5], avail: !(m[1] === 'Mutton chukka') })) });
+const initMenu = () => ({ cats: ['Tiffin', 'Meals'], items: MENU0.map((m, i) => ({ id: i + 1, cat: m[0], name: m[1], price: m[2], veg: m[3], desc: m[4], half: m[5], avail: !(m[1] === 'Rava kesari') })) });
 const CUST = ['Priya S.', 'Karthik R.', 'Meena L.', 'Arun K.', 'Divya M.', 'Suresh B.', 'Lakshmi P.', 'Vignesh T.', 'Nithya A.', 'Ramesh G.'];
 const AREA = ['Gandhi Road', 'Market Street', 'Salem Main Road', 'Perumal Kovil Street', 'Bus Stand Road', 'Trichy Road'];
 const NOTES = ['', '', '', 'Less spicy please', 'No onion', 'Extra raita', ''];
@@ -438,10 +455,10 @@ const FAQ = [['An order is not showing. What do I do?', 'Check that your store i
 /* ---------- state ---------- */
 const S = {
   auth: false, page: 'orders', nav: false, open: true, sound: true, pop: null, modal: null,
-  walkBills: [], nextWalk: 1, menu: initMenu(), hist: mkHist(), orders: [], nextId: 2051, notifs: [], unread: 0,
+  walkBills: [], nextWalk: 1, menu: initMenu(), hist: [], orders: [], nextId: 2051, notifs: [], unread: 0,
   menuCat: null, menuQ: '', hq: '', hstat: 'All', hrange: '30', hpage: 0, erange: '7', rtab: 'All', faq: -1, otpBad: false,
   set: { name: 'Sri Murugan Biryani', phone: '9876543210', addr: '14, Salem Main Road, Thuraiyur 621010', fssai: '12345678901234', type: 'Non-veg', prep: 20, pack: 10, upi: 'murugan@upi', bank: 'XXXXXX4821', autoprint: false, hours: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => ({ d, on: true, from: '10:30', to: '22:30' })) },
-  reviews: REVIEWS.map((r) => ({ s: r[0], n: r[1], t: r[2], w: r[3], reply: r[4] })), reply: -1, simCount: 0
+  reviews: [], reply: -1, simCount: 0
 };
 const ordersFromMenu = (n) => {
   const av = S.menu.items.filter((i) => i.avail); const its = []; const used = new Set(); const cnt = 1 + Math.floor(Math.random() * 3);
@@ -457,7 +474,7 @@ const seedLive = () => {
   S.orders = [a, b, c];
 };
 const note = (icon, t, d) => { S.notifs.unshift({ icon, t, d, w: new Date() }); S.unread++; };
-note('star', 'New review: 5 stars', 'Priya S. liked your chicken biryani.');
+
 
 /* ---------- helpers ---------- */
 const fmtT = (ms) => { const d = new Date(ms); const h = d.getHours() % 12 || 12; return `${h}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() >= 12 ? 'pm' : 'am'}`; };
@@ -475,7 +492,7 @@ const histToday = () => S.hist.filter((o) => o.ts >= todayStart());
 const stats = () => {
   const h = histToday().filter((o) => o.status === 'Delivered'); const live = S.orders.filter((o) => o.status !== 'new' || Date.now()>=o.exp);
   const sales = h.reduce((a, o) => a + oTotal(o), 0) + live.reduce((a, o) => a + oTotal(o), 0);
-  return { orders: h.length + S.orders.length, sales, newN: S.orders.filter((o) => o.status === 'new').length, rating: (S.reviews.reduce((a, r) => a + r.s, 0) / S.reviews.length).toFixed(1) };
+  return { orders: h.length + S.orders.length, sales, newN: S.orders.filter((o) => o.status === 'new').length, rating: S.reviews.length ? (S.reviews.reduce((a, r) => a + r.s, 0) / S.reviews.length).toFixed(1) : '—' };
 };
 
 /* ---------- pages ---------- */
@@ -495,7 +512,7 @@ function shell(inner) {
   const st = stats();
   return `<div class="app"><aside class="side ${S.nav ? 'open' : ''}" id="side"><div class="logo">${logo(30)}<b>Inn<span>Town</span></b></div>
   ${NAV.map((n) => `<button class="nv ${S.page === n[0] ? 'on' : ''}" data-act="go" data-arg="${n[0]}">${ic(n[2], 21)}${n[1]}${n[0] === 'orders' && st.newN ? `<span class="bd">${st.newN}</span>` : ''}</button>`).join('')}
-  <div class="foot">Hotel dashboard · v0.1 prototype<br>Thuraiyur</div></aside>${S.nav ? '<div class="scrim" data-act="nav"></div>' : ''}
+  <div class="foot">InnTown hotel dashboard<br>Thuraiyur</div></aside>${S.nav ? '<div class="scrim" data-act="nav"></div>' : ''}
   <div class="main"><header class="top"><button class="ib ham" data-act="nav" aria-label="Menu">${ic('burger')}</button>
   <div class="grow"><div class="hn">${esc(S.set.name)}</div><div class="xs muted">${S.open ? 'Taking orders now' : 'Closed. Not taking orders'}</div></div>
   <label class="row" style="gap:8px;font-weight:700"><span class="hide-s" style="color:${S.open ? '#1D6B45' : '#9B2C23'}">${S.open ? 'Open' : 'Closed'}</span><button class="sw ${S.open ? 'on' : ''}" data-act="toggleOpen" role="switch" aria-checked="${S.open}" aria-label="Store open"><i></i></button></label>
@@ -523,12 +540,12 @@ function card(o) {
   if (o.status === 'preparing') body = `<p class="sm"><b>Ready by ${fmtT(o.accepted+o.prep*60000)}</b></p>${openPanel('delay',o,'Update prep time')}<div class="row sb sm" style="margin:8px 0"><span class="row gap6">${ic('clock', 16, '#1D6B45')}<span data-prep="${o.id}"></span></span>${o.assigned ? `<span class="row gap6 xs">${ic('bike', 16, '#1D4E7A')} ${esc(o.partner)} assigned</span>` : '<span class="xs muted">Finding a partner…</span>'}</div>${packagePicker(o)}<button class="btn full" data-act="ready" data-arg="${o.id}">Mark ready</button>${openPanel('pack',o,'Packing details')}`;
   if (o.status === 'ready') body = `<div class="row sb sm" style="margin:8px 0"><span class="row gap6 xs">${ic('bike', 16, '#1D4E7A')} ${o.assigned ? esc(o.partner) + ' is coming' : 'Finding a partner…'}</span></div>${packagePicker(o)}<button class="btn y full" data-modal="handover" ${o.assigned ? "" : "disabled"} data-arg="${o.id}">Verify pickup code</button>${openPanel("issue",o,"Pickup issue")}`;
   if (o.status === 'picked') body = `<div class="row sb sm" style="margin:8px 0"><span class="row gap6">${ic('bike', 16, '#1D4E7A')} ${esc(o.partner)} · on the way</span><span class="xs muted">Picked up ${fmtT(o.pickedAt)}</span></div>`;
-  return `<div class="oc ${urgent ? 'urgent' : ''}" id="oc${o.id}"><div class="row sb"><button class="btn g s" data-modal="order" data-arg="${o.id}" style="padding:0;min-height:28px;font-family:'Baloo Thambi 2';font-size:17px">#${o.id}</button><span class="xs muted">${fmtT(o.placed)}</span></div>
+  return `<div class="oc ${urgent ? 'urgent' : ''}" id="oc${o.id}"><div class="row sb"><button class="btn g s" data-modal="order" data-arg="${o.id}" style="padding:0;min-height:28px;font-family:'Baloo Thambi 2';font-size:17px">#${sid(o.id)}</button><span class="xs muted">${fmtT(o.placed)}</span></div>
   <div class="xs muted">${esc(o.cust)} · ${esc(o.area)}</div><div class="it">${itemsHtml(o)}</div>${o.note ? `<div class="note">Note: ${esc(o.note)}</div>` : ''}<div class="row sb" style="margin-top:4px"><b>${inr(oTotal(o))}</b>${payTag(o.pay)}</div>${body}${o.accepted ? documentsFor(o) : ''}</div>`;
 }
 function pgOrders() {
   const st = stats(); const col = (k, t) => { const l = S.orders.filter(o=>o.status===k).sort((a,b)=>k==='preparing'?(a.accepted+a.prep*60000)-(b.accepted+b.prep*60000):a.placed-b.placed); return `<div class="kc ${k} ${S.queue===k ? 'selected' : ''}"><h3>${t}<span class="n">${l.length}</span></h3>${l.length ? l.map(card).join('') : `<div class="empty">${k === 'new' ? 'No new orders' : 'Nothing here'}</div>`}</div>`; };
-  return `<div class="ph"><div><h1>Live orders</h1><div class="muted sm">Orders appear here as customers place them. Accept within 2 minutes.</div></div><button class="btn o" data-act="sim" ${S.open ? '' : 'disabled'}>${ic('plus', 18)} Simulate new order</button></div>
+  return `<div class="ph"><div><h1>Live orders</h1><div class="muted sm">Orders appear here as customers place them. Accept within 2 minutes.</div></div></div>
   <div class="stats orderStats">${[['Orders today', st.orders, 'orders'], ['Sales today', inr(st.sales), 'wallet'], ['New (need action)', st.newN, 'bell'], ['Your rating', st.rating + ' / 5', 'star']].map((s) => `<div class="card stat row"><span class="ic">${ic(s[2], 20, '#1D6B45')}</span><div><div class="v">${s[1]}</div><div class="l">${s[0]}</div></div></div>`).join('')}</div>
   ${queueTabs()}<div class="kan">${col('new', 'New')}${col('preparing', 'Preparing')}${col('ready', 'Ready for pickup')}${col('picked', 'On the way')}</div>`;
 }
@@ -550,7 +567,7 @@ function pgHistory() {
   const sum = all.filter((o) => o.status === 'Delivered').reduce((a, o) => a + oTotal(o), 0);
   return `<div class="ph"><div><h1>Order history</h1><div class="muted sm">${all.length} orders · ${inr(sum)} delivered sales</div></div><button class="btn o" data-act="csv">${ic('down', 18)} Download CSV</button></div>
   <div class="card" style="margin-bottom:14px"><div class="row wrap"><input class="fld" id="hq" data-in="hq" placeholder="Search order number or customer" value="${esc(S.hq)}" style="max-width:300px"><div class="tabs">${[['1', 'Today'], ['7', '7 days'], ['30', '30 days']].map((t) => `<button class="${S.hrange === t[0] ? 'on' : ''}" data-act="hrange" data-arg="${t[0]}">${t[1]}</button>`).join('')}</div><div class="tabs">${['All', 'Delivered', 'Rejected', 'Cancelled'].map((t) => `<button class="${S.hstat === t ? 'on' : ''}" data-act="hstat" data-arg="${t}">${t}</button>`).join('')}</div></div></div>
-  <div class="card" style="padding:0"><div class="tw mobileHistory"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Items</th><th>Payment</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>${rows.length ? rows.map((o) => `<tr class="clk" data-modal="hist" data-arg="${o.id}"><td><b>#${o.id}</b></td><td class="sm">${fmtD(o.ts)}, ${fmtT(o.ts)}</td><td class="sm">${esc(o.cust)}</td><td class="sm muted" style="max-width:260px">${esc(o.items.map((i) => i.q + '× ' + i.n).join(', '))}</td><td class="sm">${o.pay}</td><td>${stTag(o.status)}</td><td class="num"><b>${inr(oTotal(o))}</b></td></tr>`).join('') : '<tr><td colspan="7"><div class="empty">No orders match.</div></td></tr>'}</tbody></table></div>
+  <div class="card" style="padding:0"><div class="tw mobileHistory"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Items</th><th>Payment</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>${rows.length ? rows.map((o) => `<tr class="clk" data-modal="hist" data-arg="${o.id}"><td><b>#${sid(o.id)}</b></td><td class="sm">${fmtD(o.ts)}, ${fmtT(o.ts)}</td><td class="sm">${esc(o.cust)}</td><td class="sm muted" style="max-width:260px">${esc(o.items.map((i) => i.q + '× ' + i.n).join(', '))}</td><td class="sm">${o.pay}</td><td>${stTag(o.status)}</td><td class="num"><b>${inr(oTotal(o))}</b></td></tr>`).join('') : '<tr><td colspan="7"><div class="empty">No orders match.</div></td></tr>'}</tbody></table></div>
   <div class="row sb" style="padding:12px 14px;border-top:1px solid var(--line)"><span class="xs muted">Page ${S.hpage + 1} of ${pages}</span><div class="row"><button class="btn o s" data-act="hp" data-arg="-1" ${S.hpage === 0 ? 'disabled' : ''}>Previous</button><button class="btn o s" data-act="hp" data-arg="1" ${S.hpage >= pages - 1 ? 'disabled' : ''}>Next</button></div></div></div>`;
 }
 
@@ -567,7 +584,7 @@ function pgEarnings() {
   <div class="grid2" style="grid-template-columns:2fr 1fr"><div class="card"><div class="bh" style="font-size:18px;margin-bottom:8px">Sales per day</div><svg viewBox="-54 0 ${W + 54} ${H + 30}" width="100%" role="img" aria-label="Bar chart of sales per day">${[0, .5, 1].map((f) => `<line x1="0" x2="${W}" y1="${H - f * H + 5}" y2="${H - f * H + 5}" stroke="#E3DCC8" stroke-dasharray="3 4"/><text x="-8" y="${H - f * H + 9}" font-size="11" text-anchor="end" fill="#55625A">${f ? inr(max * f) : '₹0'}</text>`).join('')}${byDay.map((v, i) => { const h = v / max * (H - 20); const x = i * bw + bw * .18; return `<rect x="${x}" y="${H + 5 - h}" width="${bw * .64}" height="${h}" rx="4" fill="${i === n - 1 ? '#F2B21B' : '#1D6B45'}"><title>${fmtD(days[i])}: ${inr(v)}</title></rect>${n <= 14 || i % 5 === 0 ? `<text x="${x + bw * .32}" y="${H + 24}" font-size="11" text-anchor="middle" fill="#55625A">${fmtD(days[i])}</text>` : ''}`; }).join('')}</svg></div>
   <div class="card"><div class="bh" style="font-size:18px;margin-bottom:8px">Breakdown</div>${[['Food sales', food], ['Packaging charges', pack]].map((r) => `<div class="row sb" style="margin:8px 0"><span>${r[0]}</span><b>${inr(r[1])}</b></div>`).join('')}<div class="row sb" style="margin:8px 0;border-top:1px dashed #BDB59E;padding-top:10px"><b>Total sales</b><b style="font-size:18px">${inr(gross)}</b></div><div class="row sb xs muted"><span>Paid online (UPI / card)</span><span>${inr(gross - cod)}</span></div><div class="row sb xs muted" style="margin-top:4px"><span>Cash on delivery</span><span>${inr(cod)}</span></div></div></div>
   <div class="card" style="margin-top:16px;padding:0"><div style="padding:14px 16px" class="bh">Top dishes</div><div class="tw"><table><thead><tr><th>Dish</th><th class="num">Sold</th><th class="num">Sales</th></tr></thead><tbody>${tl.map((t) => `<tr><td>${esc(t[0])}</td><td class="num">${t[1].q}</td><td class="num"><b>${inr(t[1].r)}</b></td></tr>`).join('')}</tbody></table></div></div>
-  <div class="demo" style="margin-top:14px">${openPanel("closing",{id:0},"View day-end closing")} ${openPanel("settlement",{id:0},"View settlement statement")}<br>Sample data. How and when online payments are paid out to your bank account will be confirmed before launch.</div>`;
+  <div class="demo" style="margin-top:14px">${openPanel("closing",{id:0},"View day-end closing")} ${openPanel("settlement",{id:0},"View settlement statement")}<br>How and when online payments are paid out to your bank account will be confirmed before launch.</div>`;
 }
 
 function pgReviews() {
@@ -601,14 +618,14 @@ const findLive = (id) => S.orders.find((o) => o.id === +id);
 function modal() {
   const m = S.modal; if (!m) return ''; const a = m.arg; if(m.k==='reviewFlag')return hotelReviewFlag(a); const extra = counterModal(m); if(extra) return extra;
   if (m.k === 'accept') { const o = findLive(a); if (!o) return ''; const sel = m.prep || S.set.prep;
-    return mdl(`<h2>Accept order #${o.id}</h2><p class="muted sm" style="margin:0 0 14px">${itemsHtml(o)}${o.note ? foodNote(o) : ""}<br>${payTag(o.pay)} · ${inr(oTotal(o))}<br>Accept within <b data-exp="${o.id}">${mmss((o.exp-Date.now())/1000)}</b><br>How long will it take to prepare? The customer and delivery partner will see this.</p><div class="row wrap" style="margin-bottom:18px">${[10, 15, 20, 25, 30, 40].map((t) => `<button class="chip ${sel === t ? 'on' : ''}" data-act="prep" data-arg="${t}">${t} min</button>`).join('')}</div><div class="row"><button class="btn o grow" data-act="close">Back</button><button class="btn grow" data-act="accept" data-arg="${o.id}">Accept · ${sel} min</button></div>`); }
+    return mdl(`<h2>Accept order #${sid(o.id)}</h2><p class="muted sm" style="margin:0 0 14px">${itemsHtml(o)}${o.note ? foodNote(o) : ""}<br>${payTag(o.pay)} · ${inr(oTotal(o))}<br>Accept within <b data-exp="${o.id}">${mmss((o.exp-Date.now())/1000)}</b><br>How long will it take to prepare? The customer and delivery partner will see this.</p><div class="row wrap" style="margin-bottom:18px">${[10, 15, 20, 25, 30, 40].map((t) => `<button class="chip ${sel === t ? 'on' : ''}" data-act="prep" data-arg="${t}">${t} min</button>`).join('')}</div><div class="row"><button class="btn o grow" data-act="close">Back</button><button class="btn grow" data-act="accept" data-arg="${o.id}">Accept · ${sel} min</button></div>`); }
   if (m.k === 'reject') { const o = findLive(a); if (!o) return ''; const rs = ['An item is sold out', 'Kitchen is too busy', 'Closing soon', 'Other']; const sel = m.reason || '';
-    return mdl(`<h2>Reject order #${o.id}?</h2><p class="muted sm" style="margin:0 0 14px">${o.pay==='COD' ? 'No payment was collected.' : 'The prepaid amount will need a refund.'} Please pick a reason.</p><div class="col" style="gap:8px;margin-bottom:16px">${rs.map((r) => `<button class="chip ${sel === r ? 'on' : ''}" data-act="reason" data-arg="${r}" style="justify-content:flex-start;min-height:44px">${r}</button>`).join('')}</div><div class="row"><button class="btn o grow" data-act="close">Keep order</button><button class="btn red grow" data-act="reject" data-arg="${o.id}" ${sel ? '' : 'disabled'}>Reject order</button></div>`); }
+    return mdl(`<h2>Reject order #${sid(o.id)}?</h2><p class="muted sm" style="margin:0 0 14px">${o.pay==='COD' ? 'No payment was collected.' : 'The prepaid amount will need a refund.'} Please pick a reason.</p><div class="col" style="gap:8px;margin-bottom:16px">${rs.map((r) => `<button class="chip ${sel === r ? 'on' : ''}" data-act="reason" data-arg="${r}" style="justify-content:flex-start;min-height:44px">${r}</button>`).join('')}</div><div class="row"><button class="btn o grow" data-act="close">Keep order</button><button class="btn red grow" data-act="reject" data-arg="${o.id}" ${sel ? '' : 'disabled'}>Reject order</button></div>`); }
   if (m.k === 'handover') { const o = findLive(a); if (!o) return '';
-    return mdl(`<h2>Hand over #${o.id}</h2><p class="muted sm" style="margin:0 0 16px">Collect ${packageText(o)} labelled #${o.id}, then ask ${esc(o.partner)} for the 4-digit pickup code and type it here.</p><div class="otp ${S.otpBad ? 'bad' : ''}" id="otpRow">${[0, 1, 2, 3].map((i) => `<input inputmode="numeric" maxlength="1" aria-label="Digit ${i + 1}">`).join('')}</div>${S.otpBad ? '<div class="err" style="text-align:center">That code is not right. Check with the partner.</div>' : ''}<div class="demo" style="margin:16px 0">Demo: the partner's code is <b>${o.otp}</b></div><div class="row"><button class="btn o grow" data-act="close">Cancel</button><button class="btn grow" id="otpBtn" data-hand="${o.id}" disabled>Confirm handover</button></div>`); }
+    return mdl(`<h2>Hand over #${sid(o.id)}</h2><p class="muted sm" style="margin:0 0 16px">Collect ${packageText(o)} labelled #${sid(o.id)}, then ask ${esc(o.partner)} for the 4-digit pickup code and type it here.</p><div class="otp ${S.otpBad ? 'bad' : ''}" id="otpRow">${[0, 1, 2, 3].map((i) => `<input inputmode="numeric" maxlength="1" aria-label="Digit ${i + 1}">`).join('')}</div>${S.otpBad ? '<div class="err" style="text-align:center">That code is not right. Check with the partner.</div>' : ''}<div style="margin:16px 0"></div><div class="row"><button class="btn o grow" data-act="close">Cancel</button><button class="btn grow" id="otpBtn" data-hand="${o.id}" disabled>Confirm handover</button></div>`); }
   if (m.k === 'order' || m.k === 'hist') { const live = m.k === 'order'; const o = live ? findLive(a) : S.hist.find((x) => x.id === +a); if (!o) return ''; const pk = o.pk ?? PK; const its = o.items; const it = itemsTotal(its);
     const st = live ? ({ new: 'New', preparing: 'Preparing', ready: 'Ready for pickup', picked: 'On the way' }[o.status]) : o.status;
-    return mdl(`<div class="row sb"><h2>Order #${o.id}</h2>${stTag(st)}</div><div class="sm muted" style="margin-bottom:12px">${fmtD(live ? o.placed : o.ts)}, ${fmtT(live ? o.placed : o.ts)} · ${esc(o.cust)}, ${esc(o.area)}</div><div class="card" style="padding:10px 14px">${its.map((i) => `<div class="row sb" style="margin:6px 0"><span>${live ? vm(i.t || 'n') + ' ' : ''}${i.q} × ${esc(i.n)}</span><b>${inr(i.q * i.p)}</b></div>`).join('')}</div>${o.note ? `<div class="note" style="margin-top:10px">Note: ${esc(o.note)}</div>` : ''}<div style="margin:12px 0"><div class="row sb sm"><span>Food total</span><span>${inr(it)}</span></div><div class="row sb sm"><span>Packaging</span><span>${inr(pk)}</span></div><div class="row sb sm muted"><span>Delivery fee (goes to partner)</span><span>Not yours</span></div><div class="row sb" style="border-top:1px dashed #BDB59E;margin-top:8px;padding-top:8px"><b>Restaurant gross</b><b style="font-size:18px">${inr(it + pk)}</b></div></div><div class="row sb">${paymentState(o)}${(o.accepted || o.status==='Delivered') ? documentsFor(o) : ''}${o.reason ? `<span class="xs muted">${esc(o.reason)}</span>` : ''}</div><button class="btn o full" style="margin-top:16px" data-act="close">Close</button>`); }
+    return mdl(`<div class="row sb"><h2>Order #${sid(o.id)}</h2>${stTag(st)}</div><div class="sm muted" style="margin-bottom:12px">${fmtD(live ? o.placed : o.ts)}, ${fmtT(live ? o.placed : o.ts)} · ${esc(o.cust)}, ${esc(o.area)}</div><div class="card" style="padding:10px 14px">${its.map((i) => `<div class="row sb" style="margin:6px 0"><span>${live ? vm(i.t || 'n') + ' ' : ''}${i.q} × ${esc(i.n)}</span><b>${inr(i.q * i.p)}</b></div>`).join('')}</div>${o.note ? `<div class="note" style="margin-top:10px">Note: ${esc(o.note)}</div>` : ''}<div style="margin:12px 0"><div class="row sb sm"><span>Food total</span><span>${inr(it)}</span></div><div class="row sb sm"><span>Packaging</span><span>${inr(pk)}</span></div><div class="row sb sm muted"><span>Delivery fee (goes to partner)</span><span>Not yours</span></div><div class="row sb" style="border-top:1px dashed #BDB59E;margin-top:8px;padding-top:8px"><b>Restaurant gross</b><b style="font-size:18px">${inr(it + pk)}</b></div></div><div class="row sb">${paymentState(o)}${(o.accepted || o.status==='Delivered') ? documentsFor(o) : ''}${o.reason ? `<span class="xs muted">${esc(o.reason)}</span>` : ''}</div><button class="btn o full" style="margin-top:16px" data-act="close">Close</button>`); }
   if (m.k === 'item') { const it = a === 'new' ? { name: '', price: '', half: '', desc: '', veg: 'v', cat: S.menuCat || S.menu.cats[0], avail: true } : S.menu.items.find((x) => x.id === +a);
     return mdl(`<h2>${a === 'new' ? 'Add dish' : 'Edit dish'}</h2><div class="col" style="gap:12px;margin-top:12px"><div><label class="fl" for="i_name">Dish name</label><input class="fld" id="i_name" value="${esc(it.name)}" maxlength="50"></div><div class="grid2" style="gap:12px"><div><label class="fl" for="i_price">Price (₹)</label><input class="fld" id="i_price" type="number" min="1" value="${it.price}"></div><div><label class="fl" for="i_half">Half price (optional)</label><input class="fld" id="i_half" type="number" min="0" value="${it.half || ''}"></div></div><div><label class="fl" for="i_cat">Category</label><select class="fld" id="i_cat">${S.menu.cats.map((c) => `<option ${it.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div><label class="fl" for="i_desc">Short description</label><input class="fld" id="i_desc" value="${esc(it.desc)}" maxlength="80"></div><div><div class="fl">Food type</div><div class="row"><button class="chip ${it.veg === 'v' ? 'on' : ''}" data-act="vegset" data-arg="v">${vm('v')} Veg</button><button class="chip ${it.veg === 'n' ? 'on' : ''}" data-act="vegset" data-arg="n">${vm('n')} Non-veg</button></div></div><div class="err" id="i_err" hidden></div></div><div class="row" style="margin-top:18px"><button class="btn o grow" data-act="close">Cancel</button><button class="btn grow" data-act="saveItem" data-arg="${a}">Save dish</button></div>`); }
   if (m.k === 'delitem') { const it = S.menu.items.find((x) => x.id === +a); return mdl(`<h2>Delete ${esc(it.name)}?</h2><p class="muted" style="margin:6px 0 18px">This removes it from your menu. If you only want to pause it, switch off Available instead.</p><div class="row"><button class="btn o grow" data-act="close">Keep</button><button class="btn red grow" data-act="delItem" data-arg="${it.id}">Delete</button></div>`); }
@@ -631,7 +648,7 @@ function mount() {
     const ins = [...row.querySelectorAll('input')]; const btn = $('#otpBtn'); const val = () => ins.map((i) => i.value).join(''); ins[0].focus();
     ins.forEach((inp, i) => { inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(-1); if (inp.value && ins[i + 1]) ins[i + 1].focus(); btn.disabled = val().length !== 4; });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) ins[i - 1].focus(); if (e.key === 'Enter' && val().length === 4) btn.click(); }); });
-    btn.addEventListener('click', () => { const v = val(); if (S.modal && S.modal.k === 'handover') { const o = findLive(S.modal.arg); if (o && o.status==='ready' && o.assigned && v === o.otp) { S.queue='picked'; o.status = 'picked'; o.pickedAt = Date.now(); if (o.shared) hotelPush(o.id, { status: 'Picked up', pickedAt: o.pickedAt }); S.otpBad = false; S.modal = null; toast(`Order #${o.id} handed to ${o.partner}`); render(); } else { S.otpBad = true; render(); } } else if (v === '0000') { S.otpBad = true; render(); } else { S.auth = true; S.otpStep = false; S.otpBad = false; tickNow(); render(); } });
+    btn.addEventListener('click', () => { const v = val(); if (S.modal && S.modal.k === 'handover') { const o = findLive(S.modal.arg); if (o && o.status==='ready' && o.assigned && v === o.otp) { S.queue='picked'; o.status = 'picked'; o.pickedAt = Date.now(); if (o.shared) hotelPush(o.id, { status: 'Picked up', pickedAt: o.pickedAt }); S.otpBad = false; S.modal = null; toast(`Order #${sid(o.id)} handed to ${o.partner}`); render(); } else { S.otpBad = true; render(); } } else if (v === '0000') { S.otpBad = true; render(); } else { S.auth = true; S.otpStep = false; S.otpBad = false; tickNow(); render(); } });
   }
 }
 document.addEventListener('click', (e) => {
@@ -662,8 +679,8 @@ const ACT = {
   sound: () => { S.sound = !S.sound; if (S.sound) beep(); render(); toast(S.sound ? 'Order sound is on' : 'Order sound is off'); },
   bell: () => { S.pop = S.pop === 'bell' ? null : 'bell'; render(); }, acct: () => { S.pop = S.pop === 'acct' ? null : 'acct'; render(); }, readAll: () => { S.unread = 0; render(); },
   close, prep: (a) => { S.modal.prep = +a; render(); }, reason: (a) => { S.modal.reason = a; render(); },
-  accept: (id) => { const o = findLive(id); if (!o) return; if (o.status !== 'new' || Date.now()>=o.exp) { close(); return; } o.commissionRate=S.set.commissionRate??null; o.store = storeSnapshot(); S.queue = 'preparing'; o.status = 'preparing'; o.prep = S.modal.prep; o.accepted = Date.now(); o.assignAt = Date.now() + 8000; S.modal = null; render(); toast(`Order #${o.id} accepted. Ready in ${o.prep} min`); },
-  reject: (id) => { const o = findLive(id); if (!o) return; S.hist.unshift({ ...o, reason:S.modal.reason || 'Rejected', ts: o.placed, status: 'Rejected', cust: o.cust, area: o.area }); S.orders = S.orders.filter((x) => x !== o); S.modal = null; render(); toast(`Order #${o.id} rejected. ${o.pay === "COD" ? "No payment collected" : "Refund pending"}`); },
+  accept: (id) => { const o = findLive(id); if (!o) return; if (o.status !== 'new' || Date.now()>=o.exp) { close(); return; } o.commissionRate=S.set.commissionRate??null; o.store = storeSnapshot(); S.queue = 'preparing'; o.status = 'preparing'; o.prep = S.modal.prep; o.accepted = Date.now(); o.assignAt = Date.now() + 8000; S.modal = null; render(); toast(`Order #${sid(o.id)} accepted. Ready in ${o.prep} min`); },
+  reject: (id) => { const o = findLive(id); if (!o) return; S.hist.unshift({ ...o, reason:S.modal.reason || 'Rejected', ts: o.placed, status: 'Rejected', cust: o.cust, area: o.area }); S.orders = S.orders.filter((x) => x !== o); S.modal = null; render(); toast(`Order #${sid(o.id)} rejected. ${o.pay === "COD" ? "No payment collected" : "Refund pending"}`); },
   ready: id => {
     const o = findLive(id);
     if (o?.status !== 'preparing') return;
@@ -671,7 +688,7 @@ const ACT = {
     o.status = 'ready';
     S.queue = 'ready';
     render();
-    toast(`Order #${o.id} ready · ${packageText(o)}`);
+    toast(`Order #${sid(o.id)} ready · ${packageText(o)}`);
   },
   changePackages: arg => {
     const [id, delta] = arg.split(':').map(Number);
@@ -680,7 +697,7 @@ const ACT = {
     o.bags = Math.min(20, Math.max(1, packageCount(o) + delta));
     render();
   },
-  sim: () => { if (!S.open || !S.menu.items.some(i=>i.avail)) return toast('Open the store and make a dish available first'); const o = newOrder('new'); S.orders.unshift(o); S.queue='new'; S.page = 'orders'; note('bag', `New order #${o.id}`, `${o.cust} · ${inr(oTotal(o))}`); beep(); render(); toast(`New order #${o.id}`); },
+  sim: () => { if (!S.open || !S.menu.items.some(i=>i.avail)) return toast('Open the store and make a dish available first'); const o = newOrder('new'); S.orders.unshift(o); S.queue='new'; S.page = 'orders'; note('bag', `New order #${sid(o.id)}`, `${o.cust} · ${inr(oTotal(o))}`); beep(); render(); toast(`New order #${sid(o.id)}`); },
   cat: (c) => { S.menuCat = c || null; render(); }, avail: (id) => { const i = S.menu.items.find((x) => x.id === +id); i.avail = !i.avail; render(); toast(`${i.name} is now ${i.avail ? 'available' : 'sold out'}`); },
   vegset: (v) => { const m = S.modal; m.veg = v; const keep = { name: $('#i_name').value, price: $('#i_price').value, half: $('#i_half').value, desc: $('#i_desc').value, cat: $('#i_cat').value }; m.draft = keep; document.querySelectorAll('.mdl .chip').forEach((c) => c.classList.toggle('on', c.dataset.arg === v)); },
   saveItem: (a) => {
@@ -741,7 +758,7 @@ const seenNew = new Set(); let seenReady = false;
 CLOUD.onChange(() => {
   CLOUD.rows('order').filter(r => r.status === 'Placed' && !seenNew.has(r.id)).forEach(r => {
     seenNew.add(r.id);
-    if (seenReady) { note('bag', 'New order #' + r.id, (r.customer || 'Customer') + ' · ' + inr(r.total)); if (S.sound) beep(); toast('New order #' + r.id); S.queue = 'new'; }
+    if (seenReady) { note('bag', 'New order #' + sid(r.id), (r.customer || 'Customer') + ' · ' + inr(r.total)); if (S.sound) beep(); toast('New order #' + sid(r.id)); S.queue = 'new'; }
   });
   seenReady = true;
   if (!S.modal) render(); else S.pendingRender = true;
@@ -752,9 +769,9 @@ CLOUD.onError(m => toast(m));
 function tickNow() {
   const now = Date.now(); let changed = false;
   S.orders.forEach((o) => {
-    if (!o.shared && o.status === 'new' && now >= o.exp) { o.status = 'x'; o.reason = 'Not accepted in 2 minutes'; S.hist.unshift({ ...o, ts: o.placed, status: 'Cancelled', cust: o.cust, area: o.area }); note('alert', `Order #${o.id} was cancelled`, `Not accepted in 2 minutes. ${o.pay === 'COD' ? 'No payment collected' : 'Refund pending'}.`); toast(`Order #${o.id} cancelled: not accepted in 2 minutes`); changed = true; }
+    if (!o.shared && o.status === 'new' && now >= o.exp) { o.status = 'x'; o.reason = 'Not accepted in 2 minutes'; S.hist.unshift({ ...o, ts: o.placed, status: 'Cancelled', cust: o.cust, area: o.area }); note('alert', `Order #${sid(o.id)} was cancelled`, `Not accepted in 2 minutes. ${o.pay === 'COD' ? 'No payment collected' : 'Refund pending'}.`); toast(`Order #${sid(o.id)} cancelled: not accepted in 2 minutes`); changed = true; }
     if (['preparing','ready'].includes(o.status) && !o.assigned && o.assignAt && now >= o.assignAt) { o.assigned = true; changed = true; }
-    if (!o.shared && o.status === 'picked' && now - o.pickedAt > 35000) { o.status = 'd'; S.hist.unshift({ ...o, ts: o.placed, status: 'Delivered', cust: o.cust, area: o.area }); note('check', `Order #${o.id} delivered`, `${inr(oTotal(o))} added to your sales`); changed = true; }
+    if (!o.shared && o.status === 'picked' && now - o.pickedAt > 35000) { o.status = 'd'; S.hist.unshift({ ...o, ts: o.placed, status: 'Delivered', cust: o.cust, area: o.area }); note('check', `Order #${sid(o.id)} delivered`, `${inr(oTotal(o))} added to your sales`); changed = true; }
   });
   if (changed) { S.orders = S.orders.filter((o) => !['x', 'd'].includes(o.status)); if (!S.modal) render(); else S.pendingRender = true; return; }
   document.querySelectorAll('[data-exp]').forEach((e) => { const o = findLive(e.dataset.exp); if (!o) return; const s = (o.exp - now) / 1000; e.textContent = mmss(s); const urgent = s < 30; e.style.color = urgent ? '#C2352B' : '#1C2420'; const c = $('#oc' + o.id); if (c) c.classList.toggle('urgent', urgent); });
@@ -762,7 +779,7 @@ function tickNow() {
   document.querySelectorAll('[data-prep]').forEach((e) => { const o = findLive(e.dataset.prep); if (!o) return; const left = (o.accepted + o.prep * 60000 - now) / 1000; e.textContent = left >= 0 ? `Ready in ${mmss(left)}` : `Late by ${mmss(-left)}`; e.style.color = left < 0 ? '#C2352B' : ''; });
   document.title = (S.auth && stats().newN ? `(${stats().newN}) New order · ` : '') + 'InnTown Hotel Dashboard';
 }
-const counterKey = 'inntown.hotel.counter.v1';
+const counterKey = 'inntown.hotel.counter.v2';
 const storedFields = ['orders','hist','nextId','set','menu','open','walkBills','nextWalk','reviews'];
 let lastSaved='';
 function persistCounter(){
@@ -806,8 +823,8 @@ function printDocument(o,type){
   const shop=o.store||storeSnapshot(), when=o.accepted || o.ts || o.placed;
   const title={bill:'Customer bill',kot:'Kitchen order ticket',label:'Package labels'}[type];
   const head='<header><small>InnTown · '+title+'</small><h2>'+esc(shop.name)+'</h2>'+ (type==='bill'?esc(shop.addr)+'<br>':'')+'</header>';
-  const body=type==='label'?Array.from({length:o.bags||1},(_,i)=>'<section class="bag"><h2>Order #'+o.id+'</h2><b>Package '+(i+1)+' of '+(o.bags||1)+'</b><div>'+esc(o.cust)+'</div></section>').join(''):
-    '<div class="billrow"><b>Order #'+o.id+'</b><span>'+fmtD(when)+' '+new Date(when).getFullYear()+' · '+fmtT(when)+'</span></div>'+
+  const body=type==='label'?Array.from({length:o.bags||1},(_,i)=>'<section class="bag"><h2>Order #'+sid(o.id)+'</h2><b>Package '+(i+1)+' of '+(o.bags||1)+'</b><div>'+esc(o.cust)+'</div></section>').join(''):
+    '<div class="billrow"><b>Order #'+sid(o.id)+'</b><span>'+fmtD(when)+' '+new Date(when).getFullYear()+' · '+fmtT(when)+'</span></div>'+
     (type==='bill'?'<small>Bill IT-'+o.id+'</small>'+itemRows(o)+'<div class="billrow"><span>Food subtotal</span><b>'+inr(itemsTotal(o.items))+'</b></div><div class="billrow"><span>Packaging</span><b>'+inr(o.pk??PK)+'</b></div><div class="billrow total"><b>Restaurant total</b><b>'+inr(oTotal(o))+'</b></div><p>'+paymentState(o)+'</p><small>Restaurant charges only. Delivery charges are handled separately.</small>':
     '<p><b>Ready by '+(o.accepted && o.prep?fmtT(o.accepted+o.prep*60000):'—')+'</b></p>'+itemsHtml(o)+separateItems(o)+(o.note?foodNote(o):''));
   return mdl('<article class="printable">'+head+body+'</article><div class="actions">'+closeButton+button('print','Print / Save PDF')+'</div>',true)
@@ -819,7 +836,7 @@ function closing(statement){
   const lines=statement?delivered:rows;
   return mdl('<article class="printable"><small>'+fmtD(Date.now())+' · Sample ledger</small><h2>'+(statement?'Settlement statement':'Day-end closing')+'</h2>'+
   [['Delivered restaurant sales',inr(total(delivered))],['COD collected by riders',inr(total(cash))],['Online sales awaiting reconciliation',inr(total(online))],['InnTown commission',commissionSummary(delivered)],['Delivery sales after commission',commissionNet(delivered)],...(!statement?[['Walk-in sales received at counter',inr(S.walkBills.filter(b=>b.ts>=todayStart()).reduce((t,b)=>t+itemsTotal(b.items),0))]]:[]),['Open orders',S.orders.length]].map(([k,v])=>'<div class="billrow"><span>'+k+'</span><b>'+v+'</b></div>').join('')+
-  '<p class="muted">Bank transfer confirmation and adjustments require a connected payout ledger.</p>'+lines.map(o=>'<div class="billrow"><span>#'+o.id+' · '+o.status+'</span><span>'+esc(o.pay)+' · '+inr(oTotal(o))+'</span></div>').join('')+'</article><div class="actions">'+closeButton+button('print','Print / Save PDF')+'</div>',true)
+  '<p class="muted">Bank transfer confirmation and adjustments require a connected payout ledger.</p>'+lines.map(o=>'<div class="billrow"><span>#'+sid(o.id)+' · '+o.status+'</span><span>'+esc(o.pay)+' · '+inr(oTotal(o))+'</span></div>').join('')+'</article><div class="actions">'+closeButton+button('print','Print / Save PDF')+'</div>',true)
 }
 function counterModal(m){
   if(m.k==='walkReceipt')return walkReceipt(m.arg);
@@ -827,10 +844,10 @@ function counterModal(m){
   const o=findLive(m.arg)||S.hist.find(x=>x.id===+m.arg);
   if(!o)return '';
   if(['bill','kot','label'].includes(m.k))return printDocument(o,m.k);
-  if(m.k==='delay')return mdl('<h2>Update prep time · #'+o.id+'</h2><p>Choose extra kitchen time. Current target: '+fmtT(o.accepted+o.prep*60000)+'</p><div class="actions">'+[5,10,15].map(n=>button('delay','Add '+n+' min',n)).join('')+closeButton+'</div>');
-  if(m.k==='pack')return mdl('<h2>Packing details · #'+o.id+'</h2><div class="it">'+itemsHtml(o)+'</div>'+separateItems(o)+(o.note?foodNote(o):'')+
-    '<p class="muted">Write #'+o.id+' on each package. If there are several packages, add a count such as 1 of 2.</p>'+closeButton);
-  if(m.k==='issue')return mdl('<h2>Pickup issue · #'+o.id+'</h2><p>'+esc(o.issue||'Select the reason. The order stays ready for pickup.')+'</p><div class="docLinks">'+['Rider late','Wrong rider','Pickup code unavailable'].map((x,i)=>button('issue',x,i)).join('')+'</div><p class="muted">Recorded on this device. Contact support for dispatch assistance.</p>'+closeButton);
+  if(m.k==='delay')return mdl('<h2>Update prep time · #'+sid(o.id)+'</h2><p>Choose extra kitchen time. Current target: '+fmtT(o.accepted+o.prep*60000)+'</p><div class="actions">'+[5,10,15].map(n=>button('delay','Add '+n+' min',n)).join('')+closeButton+'</div>');
+  if(m.k==='pack')return mdl('<h2>Packing details · #'+sid(o.id)+'</h2><div class="it">'+itemsHtml(o)+'</div>'+separateItems(o)+(o.note?foodNote(o):'')+
+    '<p class="muted">Write #'+sid(o.id)+' on each package. If there are several packages, add a count such as 1 of 2.</p>'+closeButton);
+  if(m.k==='issue')return mdl('<h2>Pickup issue · #'+sid(o.id)+'</h2><p>'+esc(o.issue||'Select the reason. The order stays ready for pickup.')+'</p><div class="docLinks">'+['Rider late','Wrong rider','Pickup code unavailable'].map((x,i)=>button('issue',x,i)).join('')+'</div><p class="muted">Recorded on this device. Contact support for dispatch assistance.</p>'+closeButton);
   return '';
 }
 ACT.delay=n=>{const o=findLive(S.modal.arg);if(o?.status==='preparing')o.prep+=Number(n);close()};
@@ -940,13 +957,15 @@ ACT.sendReviewFlag=id=>{
  reviewFlags[id]=reason;close();toast('Sample review flagged for InnTown');
 };
 
-if(!loadCounter()) seedLive();
+loadCounter();
 S.orders.concat(S.hist).forEach(o=>{if(!o.store)o.store=storeSnapshot()});
 S.queue='new';
 render();
-CLOUD.gate({ role: 'hotel', app: 'hotel', title: 'InnTown Hotel', sub: 'Hotel sign in' }).then(me => {
+CLOUD.gate({ role: 'hotel', app: 'hotel', title: 'Hotel dashboard', sub: 'Sign in with your hotel email.' }).then(me => {
   S.auth = true; S.otpStep = false;
   if (me && me.hotel_name) S.set.name = me.hotel_name;
+  if (S.set.name === 'Annapoorna Mess') { S.set.addr = '3, Temple Street, Thuraiyur 621010'; S.set.type = 'Pure veg'; S.set.upi = ''; }
+  S.hist = S.hist.filter(h => h.shared); S.notifs = []; S.unread = 0;
   const live = CLOUD.stores()[S.set.name]; if (live === true || live === false) S.open = live; else CLOUD.setStoreOpen(S.set.name, S.open);
   S.orders = S.orders.filter(o => o.shared);
   render(); toast('Signed in. New orders will appear here live');
