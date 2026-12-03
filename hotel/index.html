@@ -257,7 +257,7 @@ window.INNTOWN_CLOUD = (function () {
       var r = await sb.auth.signInAnonymously();
       if (r.error) throw r.error;
     }
-    await loadRecords(); await loadStores(); listen(false); online = true; notify();
+    await loadMe(); await loadRecords(); await loadStores(); listen(false); online = true; notify();
   }
   var starting = null;
   function ensureCustomer() {
