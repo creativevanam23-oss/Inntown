@@ -245,8 +245,15 @@ window.INNTOWN_CLOUD = (function () {
     }
     await loadRecords(); listen(false); online = true; notify();
   }
+  var starting = null;
+  function ensureCustomer() {
+    if (online) return Promise.resolve(true);
+    if (!starting) starting = startCustomer().then(function () { return true; }, function (e) { console.error(e); return false; }).then(function (ok) { starting = null; return ok; });
+    return starting;
+  }
   async function login(phone, name) {
     try {
+      if (!(await ensureCustomer())) return fail('Could not connect to InnTown. Check your internet and try again.');
       var id = await uid(); if (!id) return;
       var row = { id: id, phone: phone, last_login_at: new Date().toISOString() };
       if (name) row.name = name;
@@ -341,7 +348,7 @@ window.INNTOWN_CLOUD = (function () {
 
   return {
     sb: sb, rows: rows, write: write, login: login, saveName: saveName,
-    startCustomer: startCustomer, adminGate: adminGate, gate: gate, claim: claim,
+    startCustomer: startCustomer, ensureCustomer: ensureCustomer, adminGate: adminGate, gate: gate, claim: claim,
     me: function () { return me; },
     signOut: async function () { try { await sb.auth.signOut(); } catch (e) {} location.reload(); },
     profiles: function () { return profiles; }, logins: function () { return logins; },
